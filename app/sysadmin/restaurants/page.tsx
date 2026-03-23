@@ -47,7 +47,8 @@ export default function RestaurantsPage() {
         address: '',
         admin_email: '',
         admin_password: '',
-        admin_pin: ''
+        admin_pin: '',
+        logo_url: ''
     });
 
     const fetchRestaurants = async () => {
@@ -98,7 +99,8 @@ export default function RestaurantsPage() {
                     address: '',
                     admin_email: '',
                     admin_password: '',
-                    admin_pin: ''
+                    admin_pin: '',
+                    logo_url: ''
                 });
                 setShowForm(false);
                 toast.success('Restaurant created! Airpay account setup in progress...');
@@ -319,6 +321,44 @@ export default function RestaurantsPage() {
                                             </button>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            {/* Branding */}
+                            <div className="space-y-6 pt-8 border-t border-black/5 dark:border-white/5">
+                                <h3 className="text-sm font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider">Branding</h3>
+
+                                <div>
+                                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                                        Restaurant Logo URL
+                                    </label>
+                                    <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
+                                        Publicly accessible URL to the restaurant logo image (used in customer portal)
+                                    </p>
+                                    <div className="relative">
+                                        <input
+                                            type="url"
+                                            name="logo_url"
+                                            value={formData.logo_url}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-3 bg-gray-50 dark:bg-black/20 border border-black/5 dark:border-white/5 rounded-[16px] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            placeholder="https://example.com/logo.png"
+                                        />
+                                    </div>
+                                    {formData.logo_url && (
+                                        <div className="mt-3 p-3 bg-gray-50 dark:bg-black/20 rounded-[12px] border border-black/5 dark:border-white/5">
+                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">Preview:</p>
+                                            <img
+                                                src={formData.logo_url}
+                                                alt="Logo preview"
+                                                className="h-12 object-contain"
+                                                onError={(e) => {
+                                                    (e.target as HTMLImageElement).src = '';
+                                                    (e.target as HTMLImageElement).className += ' hidden';
+                                                }}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
