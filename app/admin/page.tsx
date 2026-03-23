@@ -3,6 +3,7 @@
 import { useStats, useTables, useOrders, useMenuItems } from '@/hooks/use-restaurant-data';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DollarSign, ShoppingCart, Clock, TrendingUp, Users, UtensilsCrossed, Grid3X3 } from 'lucide-react';
+import { CustomerPortalCard } from '@/components/customer-portal-card';
 
 export default function AdminDashboard() {
   const { data: stats } = useStats();
@@ -183,6 +184,12 @@ export default function AdminDashboard() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      {/* Customer Portal Section */}
+      <div>
+        <h2 className="text-2xl font-bold text-foreground mb-4">Share with Customers</h2>
+        <CustomerPortalCard />
       </div>
     </div>
   );

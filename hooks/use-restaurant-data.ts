@@ -23,6 +23,7 @@ export const queryKeys = {
   notifications: ['notifications'] as const,
   users: ['users'] as const,
   stats: ['stats'] as const,
+  restaurant: ['restaurant'] as const,
 };
 
 const POLL_INTERVAL = 3000;
@@ -217,6 +218,34 @@ export function useMarkNotificationRead() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
     },
+  });
+}
+
+// ==================== RESTAURANT ====================
+export interface RestaurantData {
+  id: string;
+  name: string;
+  address?: string;
+  portal_url?: string;
+  customer_portal_url?: string;
+  logo_url?: string;
+  createdAt: string;
+}
+
+export function useRestaurant(restaurantId?: string) {
+  return useQuery({
+    queryKey: [...queryKeys.restaurant, restaurantId ?? ''],
+    queryFn: async () => {
+      if (!restaurantId) {
+        // Fallback: try to get from sessionStorage if restaurantId not provided
+        const rid = typeof window !== 'undefined' ? sessionStorage.getItem('restaurant_id') : null;
+        if (!rid) throw new Error('No restaurant ID available');
+        return api.get<RestaurantData>(`/api/restaurants/${rid}`);
+      }
+      return api.get<RestaurantData>(`/api/restaurants/${restaurantId}`);
+    },
+    enabled: !!restaurantId || (typeof window !== 'undefined' && !!sessionStorage.getItem('restaurant_id')),
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 
