@@ -1,0 +1,198 @@
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import datetime
+
+class RestaurantBase(BaseModel):
+    name: str
+    address: Optional[str] = None
+
+class RestaurantCreate(RestaurantBase):
+    admin_email: str
+    admin_password: str
+    admin_pin: str
+
+class Restaurant(RestaurantBase):
+    id: str
+    created_at: datetime
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class MenuItemBase(BaseModel):
+    restaurant_id: str
+    name: str
+    price: float
+    category: str
+    description: Optional[str] = None
+    available: bool = True
+    image_url: Optional[str] = None
+
+class MenuItem(MenuItemBase):
+    id: str
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class MenuItemCreate(BaseModel):
+    name: str
+    price: float
+    category: str
+    description: Optional[str] = None
+    available: bool = True
+    image_url: Optional[str] = None
+
+class OrderItemBase(BaseModel):
+    menu_item_id: str
+    quantity: int
+    notes: Optional[str] = None
+
+class OrderItem(OrderItemBase):
+    id: int
+    order_id: str
+    menu_item: MenuItem
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class OrderBase(BaseModel):
+    restaurant_id: str
+    table_id: str
+    table_name: str
+    customer_count: int
+    status: str
+    subtotal: float
+    tax: float
+    total: float
+
+class OrderCreate(BaseModel):
+    table_id: str
+    table_name: str
+    customer_count: int
+    status: str
+    subtotal: float
+    tax: float
+    total: float
+    items: List[OrderItemBase]
+
+class OrderUpdate(BaseModel):
+    status: Optional[str] = None
+
+class OrderUpdateItems(BaseModel):
+    items: List[OrderItemBase]
+
+class Order(OrderBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+    prepared_at: Optional[datetime] = None
+    paid_at: Optional[datetime] = None
+    items_modified_at: Optional[datetime] = None
+    items: List[OrderItem]
+    
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class TablePosition(BaseModel):
+    row: int
+    col: int
+
+class TableBase(BaseModel):
+    restaurant_id: str
+    name: str
+    capacity: int
+    status: str
+    current_order_id: Optional[str] = None
+    position: TablePosition
+    seats: int = 4
+
+class TableCreate(BaseModel):
+    name: str
+    capacity: int
+    status: str = "available"
+    position: TablePosition
+    seats: int = 4
+
+class RestaurantTable(BaseModel):
+    id: str
+    restaurant_id: str
+    name: str
+    capacity: int
+    status: str
+    current_order_id: Optional[str] = None
+    position: TablePosition
+    seats: int = 4
+
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class PaymentBase(BaseModel):
+    order_id: str
+    amount: float
+    method: str
+    status: str
+    transaction_id: Optional[str] = None
+
+class Payment(PaymentBase):
+    id: str
+    restaurant_id: str
+    created_at: datetime
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class NotificationBase(BaseModel):
+    type: str
+    message: str
+    order_id: Optional[str] = None
+    table_id: Optional[str] = None
+
+class Notification(NotificationBase):
+    id: str
+    read: bool
+    created_at: datetime
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class AppStats(BaseModel):
+    todaySales: float
+    todayOrders: int
+    completedToday: int
+    pendingOrders: int
+    preparingOrders: int
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class PinLoginRequest(BaseModel):
+    pin: str
+
+class AuthToken(BaseModel):
+    access_token: str
+    token_type: str
+    user_id: str
+    role: str
+    restaurant_id: Optional[str] = None
+
+class UserBase(BaseModel):
+    name: str
+    email: str
+    role: str
+    restaurant_id: Optional[str] = None
+    pin: Optional[str] = None
+
+class User(UserBase):
+    id: str
+    created_at: datetime
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class PlatformStats(BaseModel):
+    total_tenants: int
+    total_users: int
+    total_orders: int
+    total_revenue: float
