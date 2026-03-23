@@ -6,6 +6,7 @@ import asyncio
 
 from database import get_db
 from airpay_client import airpay_client
+from portal_utils import generate_unique_portal_url, get_restaurant_by_portal_url
 import models, schemas
 
 # Ideally this would use a SysAdmin verify dependency
@@ -69,7 +70,8 @@ async def create_restaurant(
         email=restaurant.email,
         phone=restaurant.phone,
         address=restaurant.address,
-        payment_status="pending"  # Will be updated to 'active' or 'failed' after Airpay creation
+        payment_status="pending",  # Will be updated to 'active' or 'failed' after Airpay creation
+        customer_portal_url=generate_unique_portal_url(restaurant.name, db)  # Auto-generate portal URL
     )
     db.add(new_rest)
 
@@ -111,23 +113,66 @@ def update_restaurant(restaurant_id: str, restaurant: schemas.RestaurantBase, db
     db.refresh(db_rest)
     return db_rest
 
+@router.get("/portal/{portal_url}", response_model=schemas.RestaurantPortalConfig)
+def get_restaurant_portal_config(portal_url: str, db: Session = Depends(get_db)):
+    """
+    Get restaurant configuration by customer portal URL
+    Used by customer portal to fetch restaurant branding and info
+    """
+    restaurant = get_restaurant_by_portal_url(portal_url, db)
+    if not restaurant:
+        raise HTTPException(status_code=404, detail="Restaurant not found")
+
+    return schemas.RestaurantPortalConfig(
+        restaurant_id=restaurant.id,
+        name=restaurant.name,
+        logo_url=restaurant.logo_url,
+        customer_portal_url=restaurant.customer_portal_url,
+        address=restaurant.address,
+        phone=restaurant.phone,
+        email=restaurant.email
+    )
+
+@router.patch("/{restaurant_id}/logo")
+def update_restaurant_logo(
+    restaurant_id: str,
+    logo_url: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Update restaurant logo URL
+    """
+    db_rest = db.query(models.Restaurant).filter(models.Restaurant.id == restaurant_id).first()
+    if not db_rest:
+        raise HTTPException(status_code=404, detail="Restaurant not found")
+
+    db_rest.logo_url = logo_url
+    db.commit()
+    db.refresh(db_rest)
+
+    return {
+        "id": db_rest.id,
+        "logo_url": db_rest.logo_url,
+        "message": "Logo updated successfully"
+    }
+
 @router.delete("/{restaurant_id}")
 def delete_restaurant(restaurant_id: str, db: Session = Depends(get_db)):
     db_rest = db.query(models.Restaurant).filter(models.Restaurant.id == restaurant_id).first()
     if not db_rest:
         raise HTTPException(status_code=404, detail="Restaurant not found")
-    
+
     # Manually delete dependent data (since CASCADE might be tricky in some SQL configs)
     db.query(models.OrderItem).filter(models.OrderItem.order_id.in_(
         db.query(models.Order.id).filter(models.Order.restaurant_id == restaurant_id)
     )).delete(synchronize_session=False)
-    
+
     db.query(models.Order).filter(models.Order.restaurant_id == restaurant_id).delete()
     db.query(models.MenuItem).filter(models.MenuItem.restaurant_id == restaurant_id).delete()
     db.query(models.RestaurantTable).filter(models.RestaurantTable.restaurant_id == restaurant_id).delete()
     db.query(models.Notification).filter(models.Notification.restaurant_id == restaurant_id).delete()
     db.query(models.User).filter(models.User.restaurant_id == restaurant_id).delete()
-    
+
     db.delete(db_rest)
     db.commit()
     return {"message": "Restaurant and all associated data deleted successfully"}

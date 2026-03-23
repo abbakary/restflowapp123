@@ -12,6 +12,8 @@ class Restaurant(Base):
     address = Column(String, nullable=True)
     airpay_account_id = Column(String, nullable=True)  # Airpay sub-account ID
     payment_status = Column(String, default="pending")  # 'pending', 'active', 'failed'
+    customer_portal_url = Column(String, nullable=True, unique=True, index=True)  # e.g., 'restaurant-name-unique'
+    logo_url = Column(String, nullable=True)  # URL to restaurant logo
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class User(Base):

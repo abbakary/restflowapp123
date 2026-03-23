@@ -17,7 +17,23 @@ class Restaurant(RestaurantBase):
     id: str
     airpay_account_id: Optional[str] = None
     payment_status: str = "pending"
+    customer_portal_url: Optional[str] = None
+    logo_url: Optional[str] = None
     created_at: datetime
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+class RestaurantPortalConfig(BaseModel):
+    """Configuration for restaurant's customer portal"""
+    restaurant_id: str
+    name: str
+    logo_url: Optional[str] = None
+    customer_portal_url: str
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+
     class Config:
         orm_mode = True
         from_attributes = True
