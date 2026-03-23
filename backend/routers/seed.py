@@ -42,7 +42,8 @@ def seed_database(db: Session = Depends(get_db)):
     users = [
         models.User(id="629fc2a5-979f-45ff-a2c2-d7312dfad44b", restaurant_id=restaurant_id, name="Admin User", email="admin@demo.com", role="admin", hashed_password="password", pin="1234"),
         models.User(id="ce63ccc5-db8b-4399-9e5c-fbb23a1ef3d5", restaurant_id=restaurant_id, name="Reception Desk", email="reception@demo.com", role="reception", hashed_password="password", pin="1111"),
-        models.User(id="4bf7b2fe-f6ca-4e7b-8240-52d69d8afe77", restaurant_id=restaurant_id, name="Kitchen Display", email="kitchen@demo.com", role="kitchen", hashed_password="password", pin="2222")
+        models.User(id="4bf7b2fe-f6ca-4e7b-8240-52d69d8afe77", restaurant_id=restaurant_id, name="Kitchen Display", email="kitchen@demo.com", role="kitchen", hashed_password="password", pin="2222"),
+        models.User(id="customer-demo-001", restaurant_id=restaurant_id, name="John Customer", email="customer@demo.com", role="customer", hashed_password="password", phone="555-0123")
     ]
     db.add_all(users)
         
