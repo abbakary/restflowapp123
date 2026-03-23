@@ -70,6 +70,7 @@ async def create_restaurant(
         email=restaurant.email,
         phone=restaurant.phone,
         address=restaurant.address,
+        logo_url=restaurant.logo_url,
         payment_status="pending",  # Will be updated to 'active' or 'failed' after Airpay creation
         customer_portal_url=generate_unique_portal_url(restaurant.name, db)  # Auto-generate portal URL
     )
@@ -176,3 +177,51 @@ def delete_restaurant(restaurant_id: str, db: Session = Depends(get_db)):
     db.delete(db_rest)
     db.commit()
     return {"message": "Restaurant and all associated data deleted successfully"}
+
+@router.get("/portal/{portal_url}/manifest.json")
+def get_portal_manifest(portal_url: str, db: Session = Depends(get_db)):
+    """
+    Get PWA manifest for a restaurant's customer portal.
+    Provides restaurant-specific branding and configuration for the PWA.
+    """
+    restaurant = get_restaurant_by_portal_url(portal_url, db)
+    if not restaurant:
+        raise HTTPException(status_code=404, detail="Restaurant not found")
+
+    # Construct the manifest with restaurant-specific data
+    manifest = {
+        "name": f"{restaurant.name} - Order Online",
+        "short_name": restaurant.name[:20],  # Limit to 20 chars for mobile
+        "description": f"Order your favorite meals from {restaurant.name}",
+        "start_url": f"/{portal_url}/customer",
+        "scope": f"/{portal_url}/",
+        "display": "standalone",
+        "background_color": "#f8fafc",
+        "theme_color": "#1e40af",
+        "orientation": "portrait-primary",
+        "icons": [
+            {
+                "src": restaurant.logo_url or "/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any"
+            },
+            {
+                "src": restaurant.logo_url or "/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any"
+            }
+        ],
+        "categories": ["food", "shopping"],
+        "screenshots": [
+            {
+                "src": restaurant.logo_url or "/icon-512.png",
+                "sizes": "540x720",
+                "type": "image/png",
+                "form_factor": "narrow"
+            }
+        ]
+    }
+
+    return manifest

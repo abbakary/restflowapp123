@@ -12,6 +12,7 @@ class RestaurantCreate(RestaurantBase):
     admin_email: str
     admin_password: str
     admin_pin: str
+    logo_url: Optional[str] = None
 
 class Restaurant(RestaurantBase):
     id: str
