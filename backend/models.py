@@ -7,7 +7,13 @@ class Restaurant(Base):
     __tablename__ = "restaurants"
     id = Column(String, primary_key=True, index=True)
     name = Column(String)
+    email = Column(String, nullable=True)  # Restaurant contact email
+    phone = Column(String, nullable=True)  # Restaurant contact phone
     address = Column(String, nullable=True)
+    airpay_account_id = Column(String, nullable=True)  # Airpay sub-account ID
+    payment_status = Column(String, default="pending")  # 'pending', 'active', 'failed'
+    customer_portal_url = Column(String, nullable=True, unique=True, index=True)  # e.g., 'restaurant-name-unique'
+    logo_url = Column(String, nullable=True)  # URL to restaurant logo
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class User(Base):
@@ -89,9 +95,13 @@ class Payment(Base):
     restaurant_id = Column(String, ForeignKey("restaurants.id"))
     order_id = Column(String)
     amount = Column(Float)
+    platform_fee = Column(Float, default=0.0)  # Platform commission (e.g., 10%)
+    restaurant_amount = Column(Float, default=0.0)  # Amount for restaurant
     method = Column(String)
-    status = Column(String)
-    transaction_id = Column(String, nullable=True)
+    status = Column(String)  # 'PENDING', 'SUCCESS', 'FAILED'
+    transaction_id = Column(String, nullable=True)  # Airpay transaction ID
+    airpay_transaction_id = Column(String, nullable=True)  # Airpay reference
+    webhook_processed = Column(String, nullable=True)  # Idempotency key
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class Notification(Base):
