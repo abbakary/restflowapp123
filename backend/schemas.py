@@ -4,6 +4,8 @@ from datetime import datetime
 
 class RestaurantBase(BaseModel):
     name: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
     address: Optional[str] = None
 
 class RestaurantCreate(RestaurantBase):
@@ -13,6 +15,8 @@ class RestaurantCreate(RestaurantBase):
 
 class Restaurant(RestaurantBase):
     id: str
+    airpay_account_id: Optional[str] = None
+    payment_status: str = "pending"
     created_at: datetime
     class Config:
         orm_mode = True
@@ -155,17 +159,27 @@ class RestaurantTable(BaseModel):
 class PaymentBase(BaseModel):
     order_id: str
     amount: float
-    method: str
-    status: str
+    method: str = "airpay"
+    status: str = "PENDING"
     transaction_id: Optional[str] = None
 
 class Payment(PaymentBase):
     id: str
     restaurant_id: str
+    platform_fee: float = 0.0
+    restaurant_amount: float = 0.0
+    airpay_transaction_id: Optional[str] = None
     created_at: datetime
     class Config:
         orm_mode = True
         from_attributes = True
+
+class PaymentInitiateRequest(BaseModel):
+    order_id: str
+    amount: float
+    customer_phone: Optional[str] = None
+    customer_email: Optional[str] = None
+    platform_fee_percentage: float = 10.0
 
 class NotificationBase(BaseModel):
     type: str

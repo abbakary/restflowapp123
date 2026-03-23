@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from typing import List
 import uuid
+import asyncio
 
 from database import get_db
+from airpay_client import airpay_client
 import models, schemas
 
 # Ideally this would use a SysAdmin verify dependency
@@ -23,15 +25,54 @@ def get_restaurant(restaurant_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Restaurant not found")
     return restaurant
 
+async def _create_airpay_account(
+    restaurant_id: str,
+    name: str,
+    email: str,
+    phone: str,
+    db: Session
+):
+    """Background task to create Airpay sub-account"""
+    try:
+        result = await airpay_client.create_sub_account(
+            name=name,
+            email=email,
+            phone=phone,
+            business_id=restaurant_id
+        )
+
+        db_rest = db.query(models.Restaurant).filter(models.Restaurant.id == restaurant_id).first()
+        if db_rest:
+            if result.get("success"):
+                db_rest.airpay_account_id = result.get("account_id")
+                db_rest.payment_status = "active"
+            else:
+                db_rest.payment_status = "failed"
+                print(f"Airpay account creation failed: {result.get('error')}")
+            db.commit()
+    except Exception as e:
+        print(f"Background task error creating Airpay account: {e}")
+        db_rest = db.query(models.Restaurant).filter(models.Restaurant.id == restaurant_id).first()
+        if db_rest:
+            db_rest.payment_status = "failed"
+            db.commit()
+
 @router.post("", response_model=schemas.Restaurant)
-def create_restaurant(restaurant: schemas.RestaurantCreate, db: Session = Depends(get_db)):
+async def create_restaurant(
+    restaurant: schemas.RestaurantCreate,
+    db: Session = Depends(get_db),
+    background_tasks: BackgroundTasks = BackgroundTasks()
+):
     new_rest = models.Restaurant(
         id=str(uuid.uuid4()),
         name=restaurant.name,
-        address=restaurant.address
+        email=restaurant.email,
+        phone=restaurant.phone,
+        address=restaurant.address,
+        payment_status="pending"  # Will be updated to 'active' or 'failed' after Airpay creation
     )
     db.add(new_rest)
-    
+
     # Provision an admin user for this restaurant with provided credentials
     admin_user = models.User(
         id=str(uuid.uuid4()),
@@ -43,9 +84,20 @@ def create_restaurant(restaurant: schemas.RestaurantCreate, db: Session = Depend
         pin=restaurant.admin_pin
     )
     db.add(admin_user)
-    
+
     db.commit()
     db.refresh(new_rest)
+
+    # Create Airpay account in background
+    background_tasks.add_task(
+        _create_airpay_account,
+        restaurant_id=new_rest.id,
+        name=restaurant.name,
+        email=restaurant.email or restaurant.admin_email,
+        phone=restaurant.phone or "",
+        db=db
+    )
+
     return new_rest
 @router.patch("/{restaurant_id}", response_model=schemas.Restaurant)
 def update_restaurant(restaurant_id: str, restaurant: schemas.RestaurantBase, db: Session = Depends(get_db)):
