@@ -16,9 +16,10 @@ class User(Base):
     restaurant_id = Column(String, ForeignKey("restaurants.id"), nullable=True) # Nullable for SysAdmins
     name = Column(String)
     email = Column(String, unique=True, index=True)
-    role = Column(String) # 'sysadmin', 'admin', 'reception', 'kitchen'
+    role = Column(String) # 'sysadmin', 'admin', 'reception', 'kitchen', 'customer'
     pin = Column(String, nullable=True)
     hashed_password = Column(String)
+    phone = Column(String, nullable=True) # For customers
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class RestaurantTable(Base):
@@ -48,9 +49,15 @@ class Order(Base):
     __tablename__ = "orders"
     id = Column(String, primary_key=True, index=True)
     restaurant_id = Column(String, ForeignKey("restaurants.id"))
-    table_id = Column(String)
-    table_name = Column(String)
-    customer_count = Column(Integer)
+    customer_id = Column(String, ForeignKey("users.id"), nullable=True)  # For customer portal orders
+    table_id = Column(String, nullable=True)  # Nullable for delivery/pickup
+    table_name = Column(String, nullable=True)  # Nullable for delivery/pickup
+    customer_count = Column(Integer, nullable=True)
+    order_type = Column(String, default="dine-in")  # 'dine-in', 'delivery', 'pickup'
+    delivery_address = Column(String, nullable=True)  # For delivery orders
+    customer_phone = Column(String, nullable=True)  # For delivery/pickup orders
+    approval_status = Column(String, default="pending")  # 'pending', 'approved', 'rejected'
+    approval_notes = Column(String, nullable=True)  # Reception notes on approval/rejection
     status = Column(String)
     subtotal = Column(Float, default=0.0)
     tax = Column(Float, default=0.0)
@@ -60,7 +67,9 @@ class Order(Base):
     prepared_at = Column(DateTime, nullable=True)
     paid_at = Column(DateTime, nullable=True)
     items_modified_at = Column(DateTime, nullable=True)
-    
+    approved_at = Column(DateTime, nullable=True)  # When reception approved the order
+    rejected_at = Column(DateTime, nullable=True)  # When reception rejected the order
+
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
 
 class OrderItem(Base):

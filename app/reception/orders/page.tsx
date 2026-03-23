@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useOrders } from '@/hooks/use-restaurant-data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { ReceiptDialog } from '@/components/reception/receipt-dialog';
+import { CustomerOrdersPanel } from '@/components/reception/customer-orders-panel';
 import { Button } from '@/components/ui/button';
 import { Receipt, Clock, Users } from 'lucide-react';
 import type { Order } from '@/lib/types';
@@ -13,6 +14,12 @@ import type { Order } from '@/lib/types';
 export default function OrdersPage() {
   const { data: orders = [], isLoading } = useOrders();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [restaurantId, setRestaurantId] = useState('');
+
+  useEffect(() => {
+    const rid = typeof window !== 'undefined' ? sessionStorage.getItem('restaurant_id') || '' : '';
+    setRestaurantId(rid);
+  }, []);
 
   if (isLoading) {
     return (
@@ -25,8 +32,21 @@ export default function OrdersPage() {
   return (
     <div className="p-6 h-full overflow-y-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-foreground">Order History</h1>
-        <p className="text-muted-foreground">View all orders placed in the restaurant</p>
+        <h1 className="text-3xl font-bold text-foreground">Order Management</h1>
+        <p className="text-muted-foreground">Manage customer and table orders</p>
+      </div>
+
+      {/* Customer Orders Approval Section */}
+      {restaurantId && (
+        <div className="mb-8 p-6 bg-orange-50/50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-900/50 rounded-2xl">
+          <CustomerOrdersPanel restaurantId={restaurantId} />
+        </div>
+      )}
+
+      {/* Order History */}
+      <div className="mb-6">
+        <h2 className="text-xl font-semibold text-foreground">Order History</h2>
+        <p className="text-muted-foreground text-sm">All orders from tables and customers</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

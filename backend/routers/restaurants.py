@@ -15,6 +15,14 @@ router = APIRouter(prefix="/api/restaurants", tags=["Restaurants (SysAdmin)"])
 def get_restaurants(db: Session = Depends(get_db)):
     return db.query(models.Restaurant).all()
 
+@router.get("/{restaurant_id}", response_model=schemas.Restaurant)
+def get_restaurant(restaurant_id: str, db: Session = Depends(get_db)):
+    """Public endpoint - get restaurant info by ID (used for customer portal)"""
+    restaurant = db.query(models.Restaurant).filter(models.Restaurant.id == restaurant_id).first()
+    if not restaurant:
+        raise HTTPException(status_code=404, detail="Restaurant not found")
+    return restaurant
+
 @router.post("", response_model=schemas.Restaurant)
 def create_restaurant(restaurant: schemas.RestaurantCreate, db: Session = Depends(get_db)):
     new_rest = models.Restaurant(

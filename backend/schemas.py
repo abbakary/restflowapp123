@@ -65,10 +65,23 @@ class OrderBase(BaseModel):
     total: float
 
 class OrderCreate(BaseModel):
-    table_id: str
-    table_name: str
-    customer_count: int
+    table_id: Optional[str] = None
+    table_name: Optional[str] = None
+    customer_count: Optional[int] = None
     status: str
+    subtotal: float
+    tax: float
+    total: float
+    items: List[OrderItemBase]
+    order_type: str = "dine-in"  # 'dine-in', 'delivery', 'pickup'
+    delivery_address: Optional[str] = None
+    customer_phone: Optional[str] = None
+
+class CustomerOrderCreate(BaseModel):
+    order_type: str  # 'dine-in', 'delivery', 'pickup'
+    table_id: Optional[str] = None  # Required for dine-in
+    delivery_address: Optional[str] = None  # Required for delivery
+    customer_phone: Optional[str] = None
     subtotal: float
     tax: float
     total: float
@@ -87,11 +100,23 @@ class Order(OrderBase):
     prepared_at: Optional[datetime] = None
     paid_at: Optional[datetime] = None
     items_modified_at: Optional[datetime] = None
+    customer_id: Optional[str] = None
+    order_type: str = "dine-in"
+    delivery_address: Optional[str] = None
+    customer_phone: Optional[str] = None
+    approval_status: str = "pending"
+    approval_notes: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    rejected_at: Optional[datetime] = None
     items: List[OrderItem]
-    
+
     class Config:
         orm_mode = True
         from_attributes = True
+
+class OrderApprovalRequest(BaseModel):
+    approval_status: str  # 'approved' or 'rejected'
+    approval_notes: Optional[str] = None
 
 class TablePosition(BaseModel):
     row: int
@@ -196,3 +221,22 @@ class PlatformStats(BaseModel):
     total_users: int
     total_orders: int
     total_revenue: float
+
+class CustomerRegisterRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+    phone: Optional[str] = None
+
+class CustomerLoginRequest(BaseModel):
+    email: str
+    password: str
+
+class CustomerAuthToken(BaseModel):
+    access_token: str
+    token_type: str
+    user_id: str
+    role: str
+    restaurant_id: str
+    name: str
+    email: str
